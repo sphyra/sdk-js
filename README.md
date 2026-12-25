@@ -30,7 +30,7 @@ Sphyra is a self-hosted OpenStreetMap stack for **Armenia** — vector tiles, ge
 **What you get out of the box**
 
 - `SphyraClient` — geocoding, tiles, routing, search, static images, and every Phase-10 service
-- `createSphyraMap()` — signed style + runtime day/dusk/night presets and 2D/3D switching
+- `createSphyraMap()` — signed style + runtime light/dark themes (and dawn/day/dusk/night) and 2D/3D switching
 - Map helpers — markers, popups, clustering, navigation/geolocate/scale controls
 - Full TypeScript types in `dist/index.d.ts`
 
@@ -158,7 +158,7 @@ const client = new SphyraClient({
 
 const handle = await createSphyraMap("map", {
   client,
-  preset: "day",              // "day" | "dusk" | "night"
+  preset: "light",            // "light" (default) | "dark" | "dawn" | "day" | "dusk" | "night"
   mode: "3d",                 // "2d" | "3d"
   center: [44.5152, 40.1872], // [lon, lat] — Yerevan
   zoom: 13,
@@ -181,12 +181,24 @@ const handle = await createSphyraMap("map", {
   },
 });
 
-handle.setPreset("night"); // runtime — no re-fetch
+handle.setPreset("dark"); // runtime — no re-fetch
 handle.setMode("2d");
 handle.destroy();
 ```
 
 Lower-level: `client.getTileConfig()` and `client.getMapStyle({ preset, mode })` if you wire MapLibre yourself. Most apps should use `createSphyraMap()`.
+
+### 1.3.0 — light and dark themes
+
+- **`light` and `dark` are new presets and `light` is the default** (API `S-1.0.0-12-001`). They use the
+  KidUp redesign colours: cream ground, white streets and warm yellow-orange main roads in `light`; a
+  graphite ground with lighter buildings in `dark`. The map look now aims at 2GIS instead of Mapbox
+  Standard.
+- **dawn, day, dusk and night still work.** Pass `preset: "day"` to keep the 1.2 look.
+- **Older APIs still open the map.** An API deployed before the themes answers `?preset=light` with
+  `INVALID_PRESET`; `createSphyraMap` then loads the server's own default instead of failing.
+- A runtime switch now also recolours the world base (land, open sea, world labels), which the API
+  publishes in the preset table.
 
 ### 1.2.0 — Mapbox Standard look
 

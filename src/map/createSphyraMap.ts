@@ -4,6 +4,7 @@ import type { StyleMode, StylePreset, SphyraStyle } from "../types";
 import {
   DEFAULT_MODE,
   DEFAULT_PRESET,
+  isStylePreset,
   applyModeToMap,
   applyPresetToMap,
   apply3dGroundDepth,
@@ -14,7 +15,7 @@ import { applyLanguageToMap, languagesFromStyle, STYLE_LANGUAGE_DEFAULT } from "
 
 export interface CreateSphyraMapOptions {
   client: SphyraClient;
-  preset?: StylePreset; // default "day"
+  preset?: StylePreset; // default "light"
   mode?: StyleMode; // default "3d"
   center?: [number, number]; // [lon, lat]; default the style's center or [44.5, 40.18] (Yerevan)
   zoom?: number; // default 12
@@ -55,6 +56,10 @@ export interface SphyraMapHandle {
 
 const YEREVAN: [number, number] = [44.5, 40.18];
 
+function isUnknownPreset(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "INVALID_PRESET";
+}
+
 /** Mapbox Standard tilts to 85°; MapLibre stops at 60° unless told, which hides the sky. */
 const MAX_PITCH = 85;
 
@@ -68,7 +73,7 @@ export async function createSphyraMap(
   options: CreateSphyraMapOptions,
 ): Promise<SphyraMapHandle> {
   const { client } = options;
-  const preset = options.preset ?? DEFAULT_PRESET;
+  let preset = options.preset ?? DEFAULT_PRESET;
   const mode = options.mode ?? DEFAULT_MODE;
   let activeLanguage = options.language ?? STYLE_LANGUAGE_DEFAULT;
 
@@ -76,8 +81,20 @@ export async function createSphyraMap(
   try {
     style = await client.getMapStyle({ preset, mode });
   } catch (err) {
-    options.onError?.(err);
-    throw err;
+    if (!isUnknownPreset(err)) {
+      options.onError?.(err);
+      throw err;
+    }
+    // An API deployed before a preset existed (light/dark arrived with API S-1.0.0-12-001) answers
+    // 400 INVALID_PRESET. Open the map on the server's own default rather than not at all.
+    try {
+      style = await client.getMapStyle({ mode });
+    } catch (retryErr) {
+      options.onError?.(retryErr);
+      throw retryErr;
+    }
+    const served = (style as { metadata?: Record<string, unknown> }).metadata?.["sphyra:activePreset"];
+    if (isStylePreset(served)) preset = served;
   }
   apply3dGroundDepth(style);
 
