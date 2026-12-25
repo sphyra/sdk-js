@@ -327,7 +327,8 @@ export interface SearchForwardParams {
 // Read from the served style's `metadata["sphyra:presets"|"sphyra:modes"]`. Keep sdk-js and
 // sdk-rn in sync.
 
-export type StylePreset = "dawn" | "day" | "dusk" | "night";
+/** `light` and `dark` are the KidUp themes and the default; dawn, day, dusk and night stay available. */
+export type StylePreset = "light" | "dark" | "dawn" | "day" | "dusk" | "night";
 export type StyleMode = "2d" | "3d";
 
 // Static Images API URL builder (S-1.0.0-10-020; server route from S-1.0.0-10-013).

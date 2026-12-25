@@ -1,9 +1,10 @@
 import type { StyleMode, StylePreset, SphyraPresetDef, SphyraModeDef, SphyraStyle } from "../types";
 import { ensureStarfieldOnMap, type StarfieldHost } from "./starfield.js";
 
-export const STYLE_PRESETS: readonly StylePreset[] = ["dawn", "day", "dusk", "night"];
+/** light/dark: KidUp themes, the defaults (API S-1.0.0-12-001). dawn…night: kept for other clients. */
+export const STYLE_PRESETS: readonly StylePreset[] = ["light", "dark", "dawn", "day", "dusk", "night"];
 export const STYLE_MODES: readonly StyleMode[] = ["2d", "3d"];
-export const DEFAULT_PRESET: StylePreset = "day";
+export const DEFAULT_PRESET: StylePreset = "light";
 export const DEFAULT_MODE: StyleMode = "3d";
 
 export function isStylePreset(v: unknown): v is StylePreset {
