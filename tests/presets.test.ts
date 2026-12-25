@@ -4,6 +4,9 @@ import {
   apply3dGroundDepthToMap,
   applyModeToMap,
   applyPresetToMap,
+  DEFAULT_PRESET,
+  isStylePreset,
+  STYLE_PRESETS,
   type MapLibreLike,
 } from "../src/map/presets";
 import type { SphyraStyle } from "../src/types";
@@ -256,5 +259,46 @@ describe("applyModeToMap — 2D/3D toggle", () => {
     applyModeToMap(map, style, "3d");
     expect(map.getLayer("buildings-3d")).toMatchObject({ layout: { visibility: "visible" } });
     expect(map.getLayer("buildings-outline")).toMatchObject({ layout: { visibility: "none" } });
+  });
+});
+
+describe("light and dark KidUp themes (API S-1.0.0-12-001)", () => {
+  it("lists light and dark first and makes light the default", () => {
+    expect(STYLE_PRESETS).toEqual(["light", "dark", "dawn", "day", "dusk", "night"]);
+    expect(DEFAULT_PRESET).toBe("light");
+  });
+
+  it("still accepts dawn, day, dusk and night for other clients", () => {
+    for (const preset of ["light", "dark", "dawn", "day", "dusk", "night"]) expect(isStylePreset(preset), preset).toBe(true);
+    expect(isStylePreset("bogus")).toBe(false);
+  });
+
+  it("switches light → dark at runtime from the preset table (no re-fetch)", () => {
+    const style = {
+      version: 8,
+      layers: [{ id: "background" }],
+      metadata: {
+        "sphyra:presets": {
+          light: { light: { intensity: 0.12 }, layers: { background: { "background-color": "#f2f1ee" } } },
+          dark: { light: { intensity: 0.25 }, layers: { background: { "background-color": "#1f2124" } } },
+        },
+      },
+    } as unknown as SphyraStyle;
+    const paint: Record<string, unknown> = {};
+    const map = {
+      getLayer: (id: string) => (id === "background" ? {} : undefined),
+      setLight: () => undefined,
+      setPaintProperty: (_id: string, prop: string, value: unknown) => {
+        paint[prop] = value;
+      },
+      setLayoutProperty: () => undefined,
+      setTerrain: () => undefined,
+      easeTo: () => undefined,
+    } as unknown as MapLibreLike;
+
+    applyPresetToMap(map, style, "light");
+    expect(paint["background-color"]).toBe("#f2f1ee");
+    applyPresetToMap(map, style, "dark");
+    expect(paint["background-color"]).toBe("#1f2124");
   });
 });

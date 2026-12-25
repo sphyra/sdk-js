@@ -193,6 +193,30 @@ describe("createSphyraMap", () => {
     expect(MapCtor).not.toHaveBeenCalled();
   });
 
+  it("C5b — asks the API for the light theme when no preset is given", async () => {
+    const client = makeClient();
+    await createSphyraMap("map", { client });
+    expect(client.getMapStyle).toHaveBeenCalledWith(expect.objectContaining({ preset: "light" }));
+  });
+
+  it("C5c — an API older than the light/dark themes still opens the map on its own default", async () => {
+    // A new SDK may reach an API deployed before S-1.0.0-12-001, which answers ?preset=light with 400.
+    const invalid = Object.assign(new Error("Unknown preset 'light'"), { code: "INVALID_PRESET", statusCode: 400 });
+    const getMapStyle = vi.fn().mockRejectedValueOnce(invalid).mockResolvedValueOnce(fakeStyle());
+    const client = makeClient(getMapStyle);
+    const onError = vi.fn();
+
+    const handle = await createSphyraMap("map", { client, onError });
+
+    expect(getMapStyle).toHaveBeenCalledTimes(2);
+    expect(getMapStyle.mock.calls[1]![0]).not.toHaveProperty("preset");
+    expect(onError).not.toHaveBeenCalled();
+    handlers["load"]!();
+    // The table has no light theme, so the server's own preset stays — no setLight from a missing entry.
+    expect(mapInstance.setLight).toHaveBeenCalledWith(fakeStyle().metadata["sphyra:presets"].day.light);
+    expect(handle.map).toBe(mapInstance);
+  });
+
   it("C6 — destroy() calls map.remove()", async () => {
     const client = makeClient();
 
