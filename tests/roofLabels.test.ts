@@ -68,8 +68,8 @@ describe("occlusion", () => {
     }) as unknown as SphyraStyle;
 
   it("reads the direction the camera looks from and its elevation", () => {
-    expect(occlusionValue(16, 60, 0)).toEqual(["case", [">=", ["coalesce", ["get", "o8"], -1], 30], 0, 1]);
-    expect(occlusionValue(16, 45, 90)).toEqual(["case", [">=", ["coalesce", ["get", "o12"], -1], 45], 0, 1]);
+    expect(occlusionValue(16, 60, 0)).toEqual(["case", [">=", ["max", ["coalesce", ["get", "o8"], -1], ["coalesce", ["get", "o9"], -1]], 20], 0, 1]);
+    expect(occlusionValue(16, 45, 90)).toEqual(["case", [">=", ["max", ["coalesce", ["get", "o12"], -1], ["coalesce", ["get", "o13"], -1]], 35], 0, 1]);
     expect(occlusionValue(16, 0, 10)).toBe(1);
   });
 
@@ -78,7 +78,7 @@ describe("occlusion", () => {
     const style = occStyle();
     applyRoofLabelsToMap(map, style, 60, 0);
     expect(map.setPaintProperty).toHaveBeenLastCalledWith("pois", "text-opacity", occlusionValue(16, 60, 0));
-    applyRoofLabelsToMap(map, style, 60, 5); // same sector: nothing to do
+    applyRoofLabelsToMap(map, style, 60, 3); // same pair of sectors: nothing to do
     expect(map.setPaintProperty).toHaveBeenCalledTimes(1);
     applyRoofLabelsToMap(map, style, 60, 90);
     expect(map.setPaintProperty).toHaveBeenLastCalledWith("pois", "text-opacity", occlusionValue(16, 60, 90));
