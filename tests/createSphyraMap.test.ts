@@ -21,6 +21,7 @@ const { mapInstance, MapCtor, setRTLTextPlugin, handlers } = vi.hoisted(() => {
     setLayoutProperty: vi.fn(),
     setTerrain: vi.fn(),
     easeTo: vi.fn(),
+    getPitch: vi.fn(() => 45),
     isSourceLoaded: vi.fn(() => true),
     addControl: vi.fn(),
     remove: vi.fn(),
@@ -343,3 +344,27 @@ describe("2D volume fallback (S-1.0.0-12-004)", () => {
     expect(client.getMapStyle.mock.calls[0]![0]).not.toHaveProperty("volume2d");
   });
 });
+
+describe("3D labels on the roof (API S-1.0.0-12-004)", () => {
+  const roofStyle = () => {
+    const style = fakeStyle() as ReturnType<typeof fakeStyle> & { metadata: Record<string, unknown> };
+    style.layers.push({ id: "pois" });
+    style.metadata["sphyra:roofLabels"] = {
+      pitch: 60,
+      layers: [{ id: "pois", property: "icon-offset", base: [0, 0], lift: ["literal", [0, -10]] }],
+    };
+    return style;
+  };
+
+  it("lifts the labels for the camera's pitch once the map is ready, and again after every tilt", async () => {
+    const client = makeClient(vi.fn().mockResolvedValue(roofStyle()));
+    await createSphyraMap("map", { client });
+    handlers["load"]!();
+    expect(mapInstance.setLayoutProperty).toHaveBeenCalledWith("pois", "icon-offset", ["literal", [0, -7.071]]);
+
+    mapInstance.getPitch.mockReturnValue(0);
+    handlers["pitchend"]!();
+    expect(mapInstance.setLayoutProperty).toHaveBeenLastCalledWith("pois", "icon-offset", [0, 0]);
+  });
+});
+
