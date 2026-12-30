@@ -45,6 +45,8 @@ export interface CreateSphyraMapOptions {
   language?: string;
   /** Windows on 3D walls. Default true; `false` draws plain walls (weak phones). */
   facades?: boolean;
+  /** Walls and a soft shadow on 2D buildings. Default true; `false` draws flat roofs with the shadow only (weak phones). */
+  volume2d?: boolean;
 }
 
 export interface SphyraMapHandle {
@@ -79,10 +81,12 @@ export async function createSphyraMap(
   const mode = options.mode ?? DEFAULT_MODE;
   let activeLanguage = options.language ?? STYLE_LANGUAGE_DEFAULT;
   const facades = options.facades ?? true;
+  // Sent only to turn the walls off: they are the API's default, and older APIs ignore the parameter.
+  const volume2d = options.volume2d === false ? { volume2d: false } : {};
 
   let style: SphyraStyle;
   try {
-    style = await client.getMapStyle({ preset, mode, facades });
+    style = await client.getMapStyle({ preset, mode, facades, ...volume2d });
   } catch (err) {
     if (!isUnknownPreset(err)) {
       options.onError?.(err);
@@ -91,7 +95,7 @@ export async function createSphyraMap(
     // An API deployed before a preset existed (light/dark arrived with API S-1.0.0-12-001) answers
     // 400 INVALID_PRESET. Open the map on the server's own default rather than not at all.
     try {
-      style = await client.getMapStyle({ mode, facades });
+      style = await client.getMapStyle({ mode, facades, ...volume2d });
     } catch (retryErr) {
       options.onError?.(retryErr);
       throw retryErr;
