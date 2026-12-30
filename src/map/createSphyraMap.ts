@@ -11,6 +11,7 @@ import {
   pitchForMode,
 } from "./presets";
 import { addSphyraLogoControl } from "./sphyraLogoControl.js";
+import { applyRoofLabelsToMap } from "./roofLabels.js";
 import { applyLanguageToMap, languagesFromStyle, STYLE_LANGUAGE_DEFAULT } from "./language.js";
 
 export interface CreateSphyraMapOptions {
@@ -162,6 +163,10 @@ export async function createSphyraMap(
     );
   };
 
+  // 3D POIs and house numbers stand on their roof for the camera's pitch (API S-1.0.0-12-004).
+  const applyRoofLabels = (): void => applyRoofLabelsToMap(map, style, map.getPitch());
+  map.on("pitchend", applyRoofLabels);
+
   let ready = false;
   const fireReady = (): void => {
     if (ready) return;
@@ -169,6 +174,7 @@ export async function createSphyraMap(
     applyPresetToMap(map as unknown as Parameters<typeof applyPresetToMap>[0], style, activePreset);
     applyModeToMap(map as unknown as Parameters<typeof applyModeToMap>[0], style, activeMode);
     applyLanguage();
+    applyRoofLabels();
     options.onLoad?.(map);
   };
 
