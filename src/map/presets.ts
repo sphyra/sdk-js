@@ -85,6 +85,12 @@ export const BUILDING_FACADE_LAYERS = [
   "buildings-ao",
   "buildings-ao-contact",
   "buildings-3d",
+  // One wall layer per building type, sent with `facades=true` (API S-1.0.0-12-002).
+  "buildings-3d-residential",
+  "buildings-3d-office",
+  "buildings-3d-house",
+  "buildings-3d-industrial",
+  "buildings-3d-plain",
   "buildings-3d-roof",
 ] as const;
 
