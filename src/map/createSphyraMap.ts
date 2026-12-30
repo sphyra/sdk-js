@@ -43,6 +43,8 @@ export interface CreateSphyraMapOptions {
   onError?: (err: unknown) => void;
   /** Label language. Default `"local"` (OSM `name`). Switch later with `setLanguage` — no re-fetch. */
   language?: string;
+  /** Windows on 3D walls. Default true; `false` draws plain walls (weak phones). */
+  facades?: boolean;
 }
 
 export interface SphyraMapHandle {
@@ -76,10 +78,11 @@ export async function createSphyraMap(
   let preset = options.preset ?? DEFAULT_PRESET;
   const mode = options.mode ?? DEFAULT_MODE;
   let activeLanguage = options.language ?? STYLE_LANGUAGE_DEFAULT;
+  const facades = options.facades ?? true;
 
   let style: SphyraStyle;
   try {
-    style = await client.getMapStyle({ preset, mode });
+    style = await client.getMapStyle({ preset, mode, facades });
   } catch (err) {
     if (!isUnknownPreset(err)) {
       options.onError?.(err);
@@ -88,7 +91,7 @@ export async function createSphyraMap(
     // An API deployed before a preset existed (light/dark arrived with API S-1.0.0-12-001) answers
     // 400 INVALID_PRESET. Open the map on the server's own default rather than not at all.
     try {
-      style = await client.getMapStyle({ mode });
+      style = await client.getMapStyle({ mode, facades });
     } catch (retryErr) {
       options.onError?.(retryErr);
       throw retryErr;

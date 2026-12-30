@@ -315,3 +315,17 @@ describe("createSphyraMap", () => {
     ]);
   });
 });
+
+describe("window facades (S-1.0.0-12-002)", () => {
+  it.each([
+    [undefined, true],
+    [true, true],
+    [false, false],
+  ])("facades %s asks the API with facades=%s", async (facades, sent) => {
+    const client = makeClient();
+
+    await createSphyraMap("map", { client, ...(facades === undefined ? {} : { facades }) });
+
+    expect(client.getMapStyle).toHaveBeenCalledWith(expect.objectContaining({ facades: sent }));
+  });
+});

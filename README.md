@@ -232,6 +232,12 @@ consumers:
   `ensureStarfieldOnMap(map, style.metadata["sphyra:presets"][preset].stars)` and set the container
   background yourself.
 
+### Windows (3D)
+
+`createSphyraMap` draws window rows on 3D walls from zoom 17, floor by floor, shaped by building type
+(needs an API with facade support; older APIs ignore it). Pass `facades: false` for plain walls on
+weak devices. With `getMapStyle` directly, ask for them with `{ facades: true }`.
+
 ## Geocoding
 
 ```ts

@@ -302,3 +302,22 @@ describe("light and dark KidUp themes (API S-1.0.0-12-001)", () => {
     expect(paint["background-color"]).toBe("#1f2124");
   });
 });
+
+describe("window layers (S-1.0.0-12-002)", () => {
+  it("keeps every wall layer between the ground shadows and the roof when the stack is re-ordered", () => {
+    const stack = [
+      "buildings-ao",
+      "buildings-ao-contact",
+      "buildings-3d",
+      "buildings-3d-window-0",
+      "buildings-3d-window-1",
+      "buildings-3d-window-19",
+      "buildings-3d-roof",
+    ];
+    const style = { version: 8, layers: [...stack.map((id) => ({ id })), { id: "roads-line" }, { id: "places-label" }] };
+
+    apply3dGroundDepth(style as never);
+
+    expect(style.layers.map((l) => l.id)).toEqual(["roads-line", ...stack, "places-label"]);
+  });
+});
