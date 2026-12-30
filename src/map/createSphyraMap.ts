@@ -43,7 +43,7 @@ export interface CreateSphyraMapOptions {
   onError?: (err: unknown) => void;
   /** Label language. Default `"local"` (OSM `name`). Switch later with `setLanguage` — no re-fetch. */
   language?: string;
-  /** Window patterns on 3D walls. Default true; `false` draws plain walls (weak phones). */
+  /** Window rows on 3D walls. Default true; `false` draws plain walls (weak phones). */
   facades?: boolean;
 }
 

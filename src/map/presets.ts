@@ -80,17 +80,18 @@ export const ROAD_GROUND_LAYER_IDS = [
 /** Drawn straight after the building stack so buildings never cover POI labels (API 11-023). */
 export const LAYERS_ON_BUILDINGS_3D = ["pois"] as const;
 
+/** Window rows, sent with `facades=true` (API S-1.0.0-12-002): wall and window slices, floor by floor. */
+const WINDOW_ROW_LAYERS: readonly string[] = [
+  ...Array.from({ length: 20 }, (_, k) => [`buildings-3d-wall-${k}`, `buildings-3d-window-${k}`]).flat(),
+  "buildings-3d-wall-20",
+];
+
 /** Ground shadows · walls · roof cap (API 11-023), always drawn together in this order. */
 export const BUILDING_FACADE_LAYERS = [
   "buildings-ao",
   "buildings-ao-contact",
   "buildings-3d",
-  // One wall layer per building type, sent with `facades=true` (API S-1.0.0-12-002).
-  "buildings-3d-residential",
-  "buildings-3d-office",
-  "buildings-3d-house",
-  "buildings-3d-industrial",
-  "buildings-3d-plain",
+  ...WINDOW_ROW_LAYERS,
   "buildings-3d-roof",
 ] as const;
 
