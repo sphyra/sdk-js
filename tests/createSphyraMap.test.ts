@@ -22,6 +22,7 @@ const { mapInstance, MapCtor, setRTLTextPlugin, handlers } = vi.hoisted(() => {
     setTerrain: vi.fn(),
     easeTo: vi.fn(),
     getPitch: vi.fn(() => 45),
+    getBearing: vi.fn(() => 0),
     isSourceLoaded: vi.fn(() => true),
     addControl: vi.fn(),
     remove: vi.fn(),
@@ -363,7 +364,7 @@ describe("3D labels on the roof (API S-1.0.0-12-004)", () => {
     expect(mapInstance.setLayoutProperty).toHaveBeenCalledWith("pois", "icon-offset", ["literal", [0, -7.071]]);
 
     mapInstance.getPitch.mockReturnValue(0);
-    handlers["pitchend"]!();
+    handlers["moveend"]!();
     expect(mapInstance.setLayoutProperty).toHaveBeenLastCalledWith("pois", "icon-offset", [0, 0]);
   });
 });

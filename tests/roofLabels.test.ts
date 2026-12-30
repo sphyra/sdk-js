@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { applyRoofLabelsToMap, roofLabelValue, type RoofLabelEntry } from "../src/map/roofLabels";
+import { applyRoofLabelsToMap, occlusionValue, roofLabelValue, type RoofLabelEntry } from "../src/map/roofLabels";
 import type { SphyraStyle } from "../src/types";
 
 // 3D labels on the roof (API S-1.0.0-12-004): the style bakes the lift for its 3D pitch; the SDK
@@ -13,7 +13,11 @@ function styleWith(layers: RoofLabelEntry[]): SphyraStyle {
 }
 
 function fakeMap(existing: string[]) {
-  return { getLayer: vi.fn((id: string) => (existing.includes(id) ? {} : undefined)), setLayoutProperty: vi.fn() };
+  return {
+    getLayer: vi.fn((id: string) => (existing.includes(id) ? {} : undefined)),
+    setLayoutProperty: vi.fn(),
+    setPaintProperty: vi.fn(),
+  };
 }
 
 describe("roofLabelValue", () => {
@@ -53,3 +57,31 @@ describe("applyRoofLabelsToMap", () => {
     expect(map.setLayoutProperty).toHaveBeenCalledTimes(2);
   });
 });
+
+// Owner round 4: a low building's roof label behind a tall one showed on the tall one.
+describe("occlusion", () => {
+  const occStyle = () =>
+    ({
+      version: 8,
+      layers: [],
+      metadata: { "sphyra:roofLabels": { pitch: 60, layers: [entry], occlusion: { sectors: 16, layers: [{ id: "pois", property: "text-opacity" }] } } },
+    }) as unknown as SphyraStyle;
+
+  it("reads the direction the camera looks from and its elevation", () => {
+    expect(occlusionValue(16, 60, 0)).toEqual(["case", [">=", ["coalesce", ["get", "o8"], -1], 30], 0, 1]);
+    expect(occlusionValue(16, 45, 90)).toEqual(["case", [">=", ["coalesce", ["get", "o12"], -1], 45], 0, 1]);
+    expect(occlusionValue(16, 0, 10)).toBe(1);
+  });
+
+  it("hides labels for the camera's pitch and bearing, and again when it turns to another sector", () => {
+    const map = fakeMap(["pois"]);
+    const style = occStyle();
+    applyRoofLabelsToMap(map, style, 60, 0);
+    expect(map.setPaintProperty).toHaveBeenLastCalledWith("pois", "text-opacity", occlusionValue(16, 60, 0));
+    applyRoofLabelsToMap(map, style, 60, 5); // same sector: nothing to do
+    expect(map.setPaintProperty).toHaveBeenCalledTimes(1);
+    applyRoofLabelsToMap(map, style, 60, 90);
+    expect(map.setPaintProperty).toHaveBeenLastCalledWith("pois", "text-opacity", occlusionValue(16, 60, 90));
+  });
+});
+
