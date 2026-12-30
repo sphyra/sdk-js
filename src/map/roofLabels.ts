@@ -33,14 +33,14 @@ export interface OcclusionTarget {
 export function occlusionValue(sectors: number, pitch: number, bearing: number): unknown {
   if (pitch < 1) return 1;
   const [k1, k2] = cameraSectors(sectors, bearing);
-  // 10° for the label's own height: its text hangs below the anchor and would sit on the roof in front
+  // 15° for the label's own height: its text hangs below the anchor and would sit on the roof in front
   const elevation = Math.round(90 - pitch - LABEL_MARGIN_DEG);
   const angle = (k: number) => ["coalesce", ["get", `o${k}`], -1];
   return ["case", [">=", ["max", angle(k1), angle(k2)], elevation], 0, 1];
 }
 
 /** Degrees kept free above a neighbour for the label's own height. */
-const LABEL_MARGIN_DEG = 10;
+const LABEL_MARGIN_DEG = 15;
 
 /** The two direction sectors around the one the camera looks from (bearing + 180°). */
 export function cameraSectors(sectors: number, bearing: number): [number, number] {
