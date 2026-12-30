@@ -329,3 +329,17 @@ describe("window facades (S-1.0.0-12-002)", () => {
     expect(client.getMapStyle).toHaveBeenCalledWith(expect.objectContaining({ facades: sent }));
   });
 });
+
+describe("2D volume fallback (S-1.0.0-12-004)", () => {
+  it("volume2d: false asks the API for flat 2D buildings", async () => {
+    const client = makeClient();
+    await createSphyraMap("map", { client, volume2d: false });
+    expect(client.getMapStyle).toHaveBeenCalledWith(expect.objectContaining({ volume2d: false }));
+  });
+
+  it.each([undefined, true])("volume2d %s leaves the parameter out (walls are the API default)", async (volume2d) => {
+    const client = makeClient();
+    await createSphyraMap("map", { client, ...(volume2d === undefined ? {} : { volume2d }) });
+    expect(client.getMapStyle.mock.calls[0]![0]).not.toHaveProperty("volume2d");
+  });
+});
