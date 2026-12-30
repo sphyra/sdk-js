@@ -164,8 +164,9 @@ export async function createSphyraMap(
   };
 
   // 3D POIs and house numbers stand on their roof for the camera's pitch (API S-1.0.0-12-004).
-  const applyRoofLabels = (): void => applyRoofLabelsToMap(map, style, map.getPitch());
-  map.on("pitchend", applyRoofLabels);
+  // Hidden where a taller neighbour stands between them and the camera, so turns count too (moveend).
+  const applyRoofLabels = (): void => applyRoofLabelsToMap(map, style, map.getPitch(), map.getBearing());
+  map.on("moveend", applyRoofLabels);
 
   let ready = false;
   const fireReady = (): void => {

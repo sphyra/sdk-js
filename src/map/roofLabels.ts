@@ -17,6 +17,31 @@ export interface RoofLabelEntry {
 export interface RoofLabelHost {
   getLayer(id: string): unknown;
   setLayoutProperty(layerId: string, name: string, value: unknown): void;
+  setPaintProperty?(layerId: string, name: string, value: unknown): void;
+}
+
+export interface OcclusionTarget {
+  id: string;
+  property: "icon-opacity" | "text-opacity";
+}
+
+/**
+ * Occlusion (API S-1.0.0-12-004, owner round 4): roof labels carry o0…o15, the elevation angle at which
+ * the neighbours rise above the label in 16 directions from north. The camera looks from bearing + 180°
+ * at 90° − pitch above the horizon; where a neighbour rises higher, the label is hidden.
+ */
+export function occlusionValue(sectors: number, pitch: number, bearing: number): unknown {
+  if (pitch < 1) return 1;
+  const step = 360 / sectors;
+  const from = (((bearing + 180) % 360) + 360) % 360;
+  const sector = Math.round(from / step) % sectors;
+  const elevation = Math.round(90 - pitch);
+  return ["case", [">=", ["coalesce", ["get", `o${sector}`], -1], elevation], 0, 1];
+}
+
+function sectorOf(sectors: number, bearing: number): number {
+  const from = (((bearing + 180) % 360) + 360) % 360;
+  return Math.round(from / (360 / sectors)) % sectors;
 }
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
@@ -40,21 +65,34 @@ export function readRoofLabels(style: SphyraStyle): RoofLabelEntry[] {
   return Array.isArray(table?.layers) ? table!.layers : [];
 }
 
-const applied = new WeakMap<object, { style: SphyraStyle; pitch: number }>();
+const applied = new WeakMap<object, { style: SphyraStyle; pitch: number; sector: number }>();
 
 /**
- * Lift POIs and house numbers for `pitch`. Changing these layout properties re-lays out the labels, so
- * it runs once per whole degree of pitch, not on every frame of a tilt.
+ * Lift POIs and house numbers for `pitch`, and hide the ones a taller neighbour stands in front of for
+ * `pitch` and `bearing`. Changing the offsets re-lays out the labels, so it runs once per whole degree of
+ * pitch and per direction sector, not on every frame of a gesture.
  */
-export function applyRoofLabelsToMap(map: RoofLabelHost, style: SphyraStyle, pitch: number): void {
+export function applyRoofLabelsToMap(map: RoofLabelHost, style: SphyraStyle, pitch: number, bearing = 0): void {
   const entries = readRoofLabels(style);
-  if (entries.length === 0) return;
+  const meta = (style as { metadata?: Record<string, unknown> }).metadata;
+  const occlusion = (meta?.["sphyra:roofLabels"] as { occlusion?: { sectors?: number; layers?: OcclusionTarget[] } } | undefined)
+    ?.occlusion;
+  const sectors = occlusion?.sectors ?? 16;
+  if (entries.length === 0 && !occlusion?.layers?.length) return;
   const rounded = Math.round(pitch);
+  const sector = sectorOf(sectors, bearing);
   const last = applied.get(map);
-  if (last && last.style === style && last.pitch === rounded) return;
-  applied.set(map, { style, pitch: rounded });
-  for (const entry of entries) {
-    if (!map.getLayer(entry.id)) continue;
-    map.setLayoutProperty(entry.id, entry.property, roofLabelValue(entry, rounded));
+  if (last && last.style === style && last.pitch === rounded && last.sector === sector) return;
+  const pitchChanged = !last || last.style !== style || last.pitch !== rounded;
+  applied.set(map, { style, pitch: rounded, sector });
+  if (pitchChanged) {
+    for (const entry of entries) {
+      if (!map.getLayer(entry.id)) continue;
+      map.setLayoutProperty(entry.id, entry.property, roofLabelValue(entry, rounded));
+    }
+  }
+  for (const target of occlusion?.layers ?? []) {
+    if (!map.getLayer(target.id) || !map.setPaintProperty) continue;
+    map.setPaintProperty(target.id, target.property, occlusionValue(sectors, rounded, bearing));
   }
 }

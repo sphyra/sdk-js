@@ -84,7 +84,7 @@ export {
   STYLE_PRESETS,
   STYLE_MODES,
 } from "./map/presets";
-export { applyRoofLabelsToMap, roofLabelValue, readRoofLabels, type RoofLabelEntry } from "./map/roofLabels";
+export { applyRoofLabelsToMap, occlusionValue, roofLabelValue, readRoofLabels, type RoofLabelEntry } from "./map/roofLabels";
 export { createStarfieldLayer, ensureStarfieldOnMap, STARFIELD_LAYER_ID } from "./map/starfield";
 export type { StarfieldLayer, StarfieldHost } from "./map/starfield";
 export { addMarker } from "./map/markers";
