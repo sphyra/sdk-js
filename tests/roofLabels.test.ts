@@ -68,8 +68,8 @@ describe("occlusion", () => {
     }) as unknown as SphyraStyle;
 
   it("reads the direction the camera looks from and its elevation", () => {
-    expect(occlusionValue(16, 60, 0)).toEqual(["case", [">=", ["max", ["coalesce", ["get", "o8"], -1], ["coalesce", ["get", "o9"], -1]], 20], 0, 1]);
-    expect(occlusionValue(16, 45, 90)).toEqual(["case", [">=", ["max", ["coalesce", ["get", "o12"], -1], ["coalesce", ["get", "o13"], -1]], 35], 0, 1]);
+    expect(occlusionValue(16, 60, 0)).toEqual(["case", [">=", ["max", ["coalesce", ["get", "o8"], -1], ["coalesce", ["get", "o9"], -1]], 15], 0, 1]);
+    expect(occlusionValue(16, 45, 90)).toEqual(["case", [">=", ["max", ["coalesce", ["get", "o12"], -1], ["coalesce", ["get", "o13"], -1]], 30], 0, 1]);
     expect(occlusionValue(16, 0, 10)).toBe(1);
   });
 
