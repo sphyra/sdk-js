@@ -10,6 +10,31 @@ export function textFieldForLanguage(language: string | undefined): unknown {
   return ["coalesce", ["get", `name:${lang}`], ["get", "name"]];
 }
 
+function isNameGet(node: unknown): boolean {
+  return (
+    Array.isArray(node) &&
+    node[0] === "get" &&
+    typeof node[1] === "string" &&
+    (node[1] === "name" || node[1].startsWith("name:"))
+  );
+}
+
+function isNameCoalesce(node: unknown): boolean {
+  return (
+    Array.isArray(node) &&
+    node[0] === "coalesce" &&
+    node.slice(1).some((part) => isNameGet(part) || isNameCoalesce(part))
+  );
+}
+
+/** Rewrite a name expression; house numbers, arrows and other fields stay as they are. */
+function rewriteNameTextField(field: unknown, replacement: unknown): unknown {
+  if (isNameGet(field) || isNameCoalesce(field)) return replacement;
+  if (!Array.isArray(field) || field[0] !== "case") return field;
+  const parts = field.map((part, index) => (index === 0 ? part : rewriteNameTextField(part, replacement)));
+  return parts.some((part, index) => part !== field[index]) ? parts : field;
+}
+
 type MapLike = {
   getStyle?: () => {
     layers?: Array<{ id: string; type?: string; layout?: Record<string, unknown> }>;
@@ -23,8 +48,8 @@ export function applyLanguageToMap(map: MapLike, language: string | undefined): 
   for (const layer of layers) {
     if (layer.type !== "symbol") continue;
     const textField = layer.layout?.["text-field"];
-    if (textField === undefined || typeof textField === "string") continue;
-    map.setLayoutProperty(layer.id, "text-field", field);
+    const rewritten = rewriteNameTextField(textField, field);
+    if (rewritten !== textField) map.setLayoutProperty(layer.id, "text-field", rewritten);
   }
 }
 
