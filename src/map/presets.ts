@@ -75,6 +75,8 @@ export const ROAD_GROUND_LAYER_IDS = [
   "infrastructure-point",
   "street-furniture-circle",
   "roads-label",
+  // POIs with no building under them stand on the ground: buildings in front hide them (API S-1.0.0-12-004).
+  "pois-ground",
 ] as const;
 
 /** Drawn straight after the building stack so buildings never cover POI labels (API 11-023). */

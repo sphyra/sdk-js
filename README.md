@@ -238,6 +238,12 @@ consumers:
 (needs an API with facade support; older APIs ignore it). Pass `facades: false` for plain walls on
 weak devices. With `getMapStyle` directly, ask for them with `{ facades: true }`.
 
+### Buildings with volume (2D)
+
+In 2D the API draws every building with a wall on its screen-bottom side and a soft shadow, so the
+top-down map reads as volume (API S-1.0.0-12-004). Pass `volume2d: false` (to `createSphyraMap` or
+`getMapStyle`) for flat roofs with only the shadow on weak devices. Older APIs ignore it.
+
 ## Geocoding
 
 ```ts

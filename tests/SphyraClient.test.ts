@@ -924,3 +924,22 @@ describe("getMapStyle — window facades (S-1.0.0-12-002)", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("getMapStyle — 2D volume fallback (S-1.0.0-12-004)", () => {
+  it.each([
+    [false, "false"],
+    [true, null],
+    [undefined, null],
+  ])("volume2d %s sends volume2d=%s", async (volume2d, sent) => {
+    const fetchSpy = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ version: 8, layers: [] }), { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+    const client = new SphyraClient({ baseUrl: "https://map.example", apiKey: "k" });
+
+    await client.getMapStyle(volume2d === undefined ? {} : { volume2d });
+
+    expect(new URL(String(fetchSpy.mock.calls[0]![0])).searchParams.get("volume2d")).toBe(sent);
+    vi.unstubAllGlobals();
+  });
+});

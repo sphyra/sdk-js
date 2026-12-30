@@ -321,3 +321,26 @@ describe("window layers (S-1.0.0-12-002)", () => {
     expect(style.layers.map((l) => l.id)).toEqual(["roads-line", ...stack, "places-label"]);
   });
 });
+
+describe("ground POIs (API S-1.0.0-12-004)", () => {
+  it("keeps POIs with no building under them with the ground ink: after the roads, under the buildings", () => {
+    const style = {
+      version: 8,
+      layers: [
+        { id: "background" },
+        { id: "pois-ground" },
+        { id: "pois" },
+        { id: "roads-line" },
+        { id: "roads-label" },
+        { id: "buildings-3d" },
+        { id: "buildings-3d-roof" },
+        { id: "places-label" },
+      ],
+    };
+    apply3dGroundDepth(style as never);
+    const ids = (style.layers as { id: string }[]).map((l) => l.id);
+    expect(ids.indexOf("pois-ground")).toBeGreaterThan(ids.indexOf("roads-label"));
+    expect(ids.indexOf("pois-ground")).toBeLessThan(ids.indexOf("buildings-3d"));
+    expect(ids.indexOf("pois")).toBeGreaterThan(ids.indexOf("buildings-3d-roof"));
+  });
+});
