@@ -188,6 +188,22 @@ handle.destroy();
 
 Lower-level: `client.getTileConfig()` and `client.getMapStyle({ preset, mode })` if you wire MapLibre yourself. Most apps should use `createSphyraMap()`.
 
+### 1.4.0 — windows, 2D volume and labels on the roof
+
+Additive: no export is removed or changed in a breaking way. The new drawing needs an API that serves it;
+against an older API the map looks as before.
+
+- **3D walls have windows by default**, from zoom 17. Pass `facades: false` for plain walls on weak
+  devices. This is the one change you will see without touching your code.
+- **2D buildings read as volume** (a wall and a soft shadow, served by the API). Pass `volume2d: false`
+  for flat roofs.
+- **3D places and house numbers stand on their roof.** `createSphyraMap` moves them as the camera tilts
+  and turns, and hides the ones a taller neighbour stands in front of. If you build the map yourself, use
+  `applyRoofLabelsToMap()` (also exported: `readRoofLabels`, `roofLabelValue`, `occlusionValue`).
+- `getMapStyle()` accepts `facades` and `volume2d`.
+- **Fixed:** `setLanguage()` no longer rewrites house and entrance numbers.
+- Main roads in `light` and `dark` are a neutral grey-blue, not the yellow-orange described under 1.3.0.
+
 ### 1.3.0 — light and dark themes
 
 - **`light` and `dark` are new presets and `light` is the default** (API `S-1.0.0-12-001`). They use the
